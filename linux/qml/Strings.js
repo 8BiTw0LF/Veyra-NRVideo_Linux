@@ -8,6 +8,9 @@ var names = {"en": "English", "da": "Dansk", "de": "Deutsch", "es": "Español", 
 
 var strings = {
     en: {
+        "psCoversOn": "Game names and pictures from PlayStation Network",
+        "psCoversHint": "\"Continue playing\" can show the game you played and its picture, from your game list on PlayStation Network (as the PlayStation App does). It needs one more sign-in in VeyAmux's browser (installed with Xbox Cloud).",
+        "psCoversBtn": "Show game names and pictures",
         "gfnResumeOther": "Continue that game",
         "gfnEndOther": "End it and start the new one",
         "gfnOpenPage": "Open the NVIDIA sign-in page",
@@ -18,7 +21,7 @@ var strings = {
         "xcSignIn": "Sign in to Xbox",
         "xcSignInHint": "If you are not signed in, a browser window opens for the Microsoft sign-in. It closes by itself when you are in, and Xbox Cloud starts.",
         "xcSigningIn": "Sign in with your Microsoft account in the browser window. It closes by itself afterwards.",
-        "xcNote": "Game Pass gives its whole cloud library; without it, games you own and free-to-play games can be streamed (Microsoft decides which, and where). The controller works the menus too; the Home button brings you back. Better xCloud's settings are in its own menu in the stream.",
+        "xcNote": "Game Pass gives its whole cloud library; without it, games you own and free-to-play games can be streamed (Microsoft decides which, and where). The controller works the menus too. In a game, the Xbox / PS button opens Xbox Cloud's stream menu (Better xCloud's settings are there too); held, it opens VeyAmux's menu.",
         "gfnIntro": "Play your GeForce NOW library here with your own NVIDIA account. VeyAmux uses OpenNOW (free and open source) for it; the picture gets all of VeyAmux's processing.",
         "gfnInstall": "Download GeForce NOW (about 20 MB)",
         "gfnInstalling": "Downloading GeForce NOW...",
@@ -454,6 +457,9 @@ var strings = {
         "psManualRegister": "It can be registered even if it does not answer the search."
     },
     da: {
+        "psCoversOn": "Spilnavne og billeder fra PlayStation Network",
+        "psCoversHint": "\"Fortsæt med at spille\" kan vise det spil, du spillede, og dets billede, fra din spilliste på PlayStation Network (som PlayStation-appen gør). Det kræver et login mere i VeyAmux' browser (installeret med Xbox Cloud).",
+        "psCoversBtn": "Vis spilnavne og billeder",
         "gfnResumeOther": "Fortsæt det spil",
         "gfnEndOther": "Afslut det og start det nye",
         "gfnOpenPage": "Åbn NVIDIA's login-side",
@@ -464,7 +470,7 @@ var strings = {
         "xcSignIn": "Log ind på Xbox",
         "xcSignInHint": "Er du ikke logget ind, åbner et browservindue til Microsoft-login. Det lukker selv, når du er logget ind, og Xbox Cloud starter.",
         "xcSigningIn": "Log ind med din Microsoft-konto i browservinduet. Det lukker selv bagefter.",
-        "xcNote": "Game Pass giver hele sky-biblioteket; uden kan du streame spil, du ejer, og gratis spil (Microsoft bestemmer hvilke, og hvor). Controlleren styrer også menuerne; Hjem-knappen bringer dig tilbage. Better xCloud's indstillinger ligger i dens egen menu i streamen.",
+        "xcNote": "Game Pass giver hele sky-biblioteket; uden kan du streame spil, du ejer, og gratis spil (Microsoft bestemmer hvilke, og hvor). Controlleren styrer også menuerne. I et spil åbner Xbox-/PS-knappen Xbox Clouds streammenu (Better xCloud's indstillinger ligger der også); holdt inde åbner den VeyAmux' menu.",
         "gfnIntro": "Spil dit GeForce NOW-bibliotek her med din egen NVIDIA-konto. VeyAmux bruger OpenNOW (gratis og open source) til det; billedet får al VeyAmux' behandling.",
         "gfnInstall": "Hent GeForce NOW (ca. 20 MB)",
         "gfnInstalling": "Henter GeForce NOW...",
@@ -900,6 +906,9 @@ var strings = {
         "psManualRegister": "Den kan registreres, selv om den ikke svarer på søgningen."
     },
     de: {
+        "psCoversOn": "Spielnamen und Bilder von PlayStation Network",
+        "psCoversHint": "\"Weiterspielen\" kann das gespielte Spiel und sein Bild aus deiner Spieleliste auf PlayStation Network zeigen (wie die PlayStation App). Dafür braucht es eine weitere Anmeldung im Browser von VeyAmux (mit Xbox Cloud installiert).",
+        "psCoversBtn": "Spielnamen und Bilder zeigen",
         "gfnResumeOther": "Dieses Spiel fortsetzen",
         "gfnEndOther": "Beenden und das neue starten",
         "gfnOpenPage": "NVIDIA-Anmeldeseite öffnen",
@@ -910,7 +919,7 @@ var strings = {
         "xcSignIn": "Bei Xbox anmelden",
         "xcSignInHint": "Bist du nicht angemeldet, öffnet sich ein Browserfenster für die Microsoft-Anmeldung. Es schließt sich von selbst, sobald du angemeldet bist, und Xbox Cloud startet.",
         "xcSigningIn": "Melde dich im Browserfenster mit deinem Microsoft-Konto an. Es schließt sich danach von selbst.",
-        "xcNote": "Game Pass gibt die ganze Cloud-Bibliothek; ohne kannst du Spiele, die dir gehören, und Free-to-Play-Spiele streamen (Microsoft entscheidet welche und wo). Der Controller bedient auch die Menüs; die Home-Taste bringt dich zurück. Die Einstellungen von Better xCloud sind in seinem eigenen Menü im Stream.",
+        "xcNote": "Game Pass gibt die ganze Cloud-Bibliothek; ohne kannst du Spiele, die dir gehören, und Free-to-Play-Spiele streamen (Microsoft entscheidet welche und wo). Der Controller bedient auch die Menüs. Im Spiel öffnet die Xbox-/PS-Taste das Stream-Menü von Xbox Cloud (dort sind auch die Einstellungen von Better xCloud); gehalten öffnet sie das Menü von VeyAmux.",
         "gfnIntro": "Spiele hier deine GeForce-NOW-Bibliothek mit deinem eigenen NVIDIA-Konto. VeyAmux nutzt dafür OpenNOW (kostenlos und Open Source); das Bild bekommt die ganze Bearbeitung von VeyAmux.",
         "gfnInstall": "GeForce NOW herunterladen (etwa 20 MB)",
         "gfnInstalling": "GeForce NOW wird heruntergeladen...",
@@ -1322,6 +1331,9 @@ var strings = {
         "psManualRegister": "Sie kann registriert werden, auch wenn sie auf die Suche nicht antwortet."
     },
     es: {
+        "psCoversOn": "Nombres e imágenes de juegos de PlayStation Network",
+        "psCoversHint": "\"Seguir jugando\" puede mostrar el juego que jugaste y su imagen, desde tu lista de juegos en PlayStation Network (como la PlayStation App). Necesita iniciar sesión una vez más en el navegador de VeyAmux (instalado con Xbox Cloud).",
+        "psCoversBtn": "Mostrar nombres e imágenes",
         "gfnResumeOther": "Continuar ese juego",
         "gfnEndOther": "Terminarlo y empezar el nuevo",
         "gfnOpenPage": "Abrir la página de inicio de sesión de NVIDIA",
@@ -1332,7 +1344,7 @@ var strings = {
         "xcSignIn": "Iniciar sesión en Xbox",
         "xcSignInHint": "Si no has iniciado sesión, se abre una ventana del navegador para iniciar sesión en Microsoft. Se cierra sola cuando entras y Xbox Cloud se inicia.",
         "xcSigningIn": "Inicia sesión con tu cuenta de Microsoft en la ventana del navegador. Después se cierra sola.",
-        "xcNote": "Game Pass da toda su biblioteca en la nube; sin él puedes transmitir juegos que posees y juegos gratuitos (Microsoft decide cuáles y dónde). El mando también maneja los menús; el botón Inicio te devuelve. Los ajustes de Better xCloud están en su propio menú en la transmisión.",
+        "xcNote": "Game Pass da toda su biblioteca en la nube; sin él puedes transmitir juegos que posees y juegos gratuitos (Microsoft decide cuáles y dónde). El mando también maneja los menús. En un juego, el botón Xbox / PS abre el menú de transmisión de Xbox Cloud (ahí están también los ajustes de Better xCloud); mantenido, abre el menú de VeyAmux.",
         "gfnIntro": "Juega aquí a tu biblioteca de GeForce NOW con tu propia cuenta de NVIDIA. VeyAmux usa OpenNOW (gratis y de código abierto); la imagen recibe todo el procesado de VeyAmux.",
         "gfnInstall": "Descargar GeForce NOW (unos 20 MB)",
         "gfnInstalling": "Descargando GeForce NOW...",
@@ -1744,6 +1756,9 @@ var strings = {
         "psManualRegister": "Se puede registrar aunque no responda a la búsqueda."
     },
     fr: {
+        "psCoversOn": "Noms et images des jeux depuis PlayStation Network",
+        "psCoversHint": "\"Continuer à jouer\" peut afficher le jeu joué et son image, depuis votre liste de jeux sur PlayStation Network (comme l'application PlayStation). Il faut se connecter une fois de plus dans le navigateur de VeyAmux (installé avec Xbox Cloud).",
+        "psCoversBtn": "Afficher noms et images",
         "gfnResumeOther": "Reprendre ce jeu",
         "gfnEndOther": "Le terminer et lancer le nouveau",
         "gfnOpenPage": "Ouvrir la page de connexion NVIDIA",
@@ -1754,7 +1769,7 @@ var strings = {
         "xcSignIn": "Se connecter à Xbox",
         "xcSignInHint": "Si vous n'êtes pas connecté, une fenêtre du navigateur s'ouvre pour la connexion Microsoft. Elle se ferme d'elle-même une fois connecté, et Xbox Cloud démarre.",
         "xcSigningIn": "Connectez-vous avec votre compte Microsoft dans la fenêtre du navigateur. Elle se ferme ensuite d'elle-même.",
-        "xcNote": "Game Pass donne toute sa bibliothèque cloud ; sans lui, vous pouvez streamer les jeux que vous possédez et les jeux gratuits (Microsoft décide lesquels, et où). La manette pilote aussi les menus ; le bouton Accueil vous ramène. Les réglages de Better xCloud sont dans son propre menu dans le flux.",
+        "xcNote": "Game Pass donne toute sa bibliothèque cloud ; sans lui, vous pouvez streamer les jeux que vous possédez et les jeux gratuits (Microsoft décide lesquels, et où). La manette pilote aussi les menus. En jeu, le bouton Xbox / PS ouvre le menu du flux de Xbox Cloud (les réglages de Better xCloud y sont aussi) ; maintenu, il ouvre le menu de VeyAmux.",
         "gfnIntro": "Jouez ici à votre bibliothèque GeForce NOW avec votre propre compte NVIDIA. VeyAmux utilise OpenNOW (gratuit et open source) ; l'image profite de tout le traitement de VeyAmux.",
         "gfnInstall": "Télécharger GeForce NOW (environ 20 Mo)",
         "gfnInstalling": "Téléchargement de GeForce NOW...",
@@ -2166,6 +2181,9 @@ var strings = {
         "psManualRegister": "Elle peut être enregistrée même si elle ne répond pas à la recherche."
     },
     sv: {
+        "psCoversOn": "Spelnamn och bilder från PlayStation Network",
+        "psCoversHint": "\"Fortsätt spela\" kan visa spelet du spelade och dess bild, från din spellista på PlayStation Network (som PlayStation-appen gör). Det kräver en inloggning till i VeyAmux webbläsare (installerad med Xbox Cloud).",
+        "psCoversBtn": "Visa spelnamn och bilder",
         "gfnResumeOther": "Fortsätt det spelet",
         "gfnEndOther": "Avsluta det och starta det nya",
         "gfnOpenPage": "Öppna NVIDIAs inloggningssida",
@@ -2176,7 +2194,7 @@ var strings = {
         "xcSignIn": "Logga in på Xbox",
         "xcSignInHint": "Är du inte inloggad öppnas ett webbläsarfönster för Microsoft-inloggningen. Det stängs av sig självt när du är inloggad, och Xbox Cloud startar.",
         "xcSigningIn": "Logga in med ditt Microsoft-konto i webbläsarfönstret. Det stängs av sig självt efteråt.",
-        "xcNote": "Game Pass ger hela molnbiblioteket; utan kan du strömma spel du äger och gratisspel (Microsoft bestämmer vilka, och var). Handkontrollen styr också menyerna; Hem-knappen tar dig tillbaka. Better xClouds inställningar finns i dess egen meny i strömmen.",
+        "xcNote": "Game Pass ger hela molnbiblioteket; utan kan du strömma spel du äger och gratisspel (Microsoft bestämmer vilka, och var). Handkontrollen styr också menyerna. I ett spel öppnar Xbox-/PS-knappen Xbox Clouds strömmeny (Better xClouds inställningar finns där också); hållen intryckt öppnar den VeyAmux meny.",
         "gfnIntro": "Spela ditt GeForce NOW-bibliotek här med ditt eget NVIDIA-konto. VeyAmux använder OpenNOW (gratis och öppen källkod); bilden får all VeyAmux bearbetning.",
         "gfnInstall": "Hämta GeForce NOW (cirka 20 MB)",
         "gfnInstalling": "Hämtar GeForce NOW...",
@@ -2588,6 +2606,9 @@ var strings = {
         "psManualRegister": "Den kan registreras även om den inte svarar på sökningen."
     },
     nb: {
+        "psCoversOn": "Spillnavn og bilder fra PlayStation Network",
+        "psCoversHint": "\"Fortsett å spille\" kan vise spillet du spilte og bildet av det, fra spillisten din på PlayStation Network (slik PlayStation-appen gjør). Det krever én innlogging til i VeyAmux' nettleser (installert med Xbox Cloud).",
+        "psCoversBtn": "Vis spillnavn og bilder",
         "gfnResumeOther": "Fortsett det spillet",
         "gfnEndOther": "Avslutt det og start det nye",
         "gfnOpenPage": "Åpne NVIDIAs påloggingsside",
@@ -2598,7 +2619,7 @@ var strings = {
         "xcSignIn": "Logg inn på Xbox",
         "xcSignInHint": "Er du ikke logget inn, åpnes et nettleservindu for Microsoft-pålogging. Det lukkes av seg selv når du er logget inn, og Xbox Cloud starter.",
         "xcSigningIn": "Logg inn med Microsoft-kontoen din i nettleservinduet. Det lukkes av seg selv etterpå.",
-        "xcNote": "Game Pass gir hele skybiblioteket; uten kan du strømme spill du eier og gratisspill (Microsoft bestemmer hvilke, og hvor). Kontrolleren styrer også menyene; Hjem-knappen tar deg tilbake. Better xClouds innstillinger ligger i dens egen meny i strømmen.",
+        "xcNote": "Game Pass gir hele skybiblioteket; uten kan du strømme spill du eier og gratisspill (Microsoft bestemmer hvilke, og hvor). Kontrolleren styrer også menyene. I et spill åpner Xbox-/PS-knappen Xbox Clouds strømmemeny (Better xClouds innstillinger ligger der også); holdt inne åpner den VeyAmux' meny.",
         "gfnIntro": "Spill GeForce NOW-biblioteket ditt her med din egen NVIDIA-konto. VeyAmux bruker OpenNOW (gratis og åpen kildekode); bildet får all VeyAmux-behandling.",
         "gfnInstall": "Last ned GeForce NOW (ca. 20 MB)",
         "gfnInstalling": "Laster ned GeForce NOW...",
@@ -3010,6 +3031,9 @@ var strings = {
         "psManualRegister": "Den kan registreres selv om den ikke svarer på søket."
     },
     ru: {
+        "psCoversOn": "Названия и изображения игр из PlayStation Network",
+        "psCoversHint": "«Продолжить игру» может показывать игру, в которую вы играли, и её изображение из вашего списка игр в PlayStation Network (как приложение PlayStation). Для этого нужно ещё раз войти в браузере VeyAmux (устанавливается с Xbox Cloud).",
+        "psCoversBtn": "Показывать названия и изображения",
         "gfnResumeOther": "Продолжить ту игру",
         "gfnEndOther": "Завершить и запустить новую",
         "gfnOpenPage": "Открыть страницу входа NVIDIA",
@@ -3020,7 +3044,7 @@ var strings = {
         "xcSignIn": "Войти в Xbox",
         "xcSignInHint": "Если вы не вошли в систему, откроется окно браузера для входа в Microsoft. Оно закроется само, когда вы войдёте, и Xbox Cloud запустится.",
         "xcSigningIn": "Войдите в учётную запись Microsoft в окне браузера. Потом оно закроется само.",
-        "xcNote": "Game Pass открывает всю облачную библиотеку; без него можно транслировать свои игры и бесплатные игры (какие и где — решает Microsoft). Геймпад управляет и меню; кнопка «Домой» возвращает назад. Настройки Better xCloud — в его собственном меню в трансляции.",
+        "xcNote": "Game Pass открывает всю облачную библиотеку; без него можно транслировать свои игры и бесплатные игры (какие и где — решает Microsoft). Геймпад управляет и меню. В игре кнопка Xbox / PS открывает меню трансляции Xbox Cloud (там же настройки Better xCloud); если её удерживать — меню VeyAmux.",
         "gfnIntro": "Играйте здесь в свою библиотеку GeForce NOW со своей учётной записью NVIDIA. VeyAmux использует для этого OpenNOW (бесплатно, с открытым кодом); изображение проходит всю обработку VeyAmux.",
         "gfnInstall": "Скачать GeForce NOW (около 20 МБ)",
         "gfnInstalling": "Загрузка GeForce NOW...",

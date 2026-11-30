@@ -267,6 +267,7 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(QString gfnUser READ gfnUser NOTIFY gfnChanged)
     Q_PROPERTY(QVariantList gfnGames READ gfnGames NOTIFY gfnChanged)
     Q_PROPERTY(QVariantList remoteRecent READ remoteRecent NOTIFY remoteRecentChanged)
+    Q_PROPERTY(bool psCovers READ psCovers NOTIFY psChanged)
     Q_PROPERTY(int gfnProgress READ gfnProgress NOTIFY gfnChanged)
     // Xbox Cloud (Xcloud.h, the browser BrowserAddon.h): "missing", "installing", "ready", "signIn" (the visible browser
     // is open), the download's progress, a message
@@ -668,6 +669,9 @@ public slots:
     void openDialog();
     void closeMedia();                             // back to the start screen (or the page it came from)
     void stopSource();                             // the user closes it (menu, Home): a Remote Play service ends too
+    // Steam's on-screen keyboard (Steam Deck, handhelds in Steam's Game Mode / Big Picture), placed by the text field at
+    // x, y, w, h (window pixels); false when VeyAmux does not run under Steam
+    bool openSteamKeyboard(int x, int y, int w, int h);
     // a game in an emulator core (GameLibrary.h, Libretro.h)
     void openGame(const QString& core, const QString& rom, const QString& title, const QString& systemId, const QString& biosDir,
                   bool resume = false);
@@ -1048,6 +1052,9 @@ private:
     void rememberRemote(const QString& key, const QVariantMap& item);
     void updateRemote(const QString& key, const QVariantMap& fields);   // (its place in the list stays)
     void psClosedConsole(const QString& id);   // the game that ran, into "Continue playing"; the window's state cleared
+    void psGameCard(const QString& id, const QString& titleId);   // its name and picture from the PSN game list
+    void psCloseLoginBrowser();
+    bool psCovers() const;              // the PSN game list's token is kept (names and pictures)
     int xcBrowserLines_ = 0;            // the browser's error lines logged this start         // the sign-in window was opened by itself once since the button
     void xcSet(const QString& state, const QString& message = {});
     bool xcWriteExtension(int port, const QString& token, QString& dir, bool signin = false);

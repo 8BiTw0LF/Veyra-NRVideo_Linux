@@ -16,14 +16,26 @@
     // where the page is and how its capture goes, for VeyAmux's log and window (no ids, no query strings)
     let captureState = "starting";
     let padMessages = 0, padPolls = 0, direct = false, soundFrames = 0, soundRateTold = false;   // (for the log: does the page ask for the controller at all)
+    // the game's picture on its launch page: the page's og:image, or its biggest box art from Microsoft's store
+    const gameImage = () => {
+        const og = (document.querySelector('meta[property="og:image"]') || {}).content || "";
+        if (og && !/xbox-logo|default/i.test(og)) return og;
+        let best = "", area = 0;
+        for (const img of document.images) {
+            if (!/store-images\.s-microsoft\.com/.test(img.src)) continue;
+            const a = (img.naturalWidth || img.width) * (img.naturalHeight || img.height);
+            if (a > area) { area = a; best = img.src; }
+        }
+        return best || og;
+    };
     const sendState = () => {
         if (!ws || ws.readyState !== 1) return;
         ws.send(JSON.stringify({state: {url: location.host + location.pathname, title: document.title || "", capture: captureState,
             focus: document.hasFocus(), visible: document.visibilityState, padMessages: padMessages, padPolls: padPolls,
-            direct, soundFrames, image: ((document.querySelector('meta[property="og:image"]') || {}).content || "")}}));
+            direct, soundFrames, image: gameImage()}}));
     };
     let lastPlace = "";
-    setInterval(() => { const p = location.host + location.pathname + "|" + document.title; if (p !== lastPlace) { lastPlace = p; sendState(); } }, 2000);
+    setInterval(() => { const p = location.host + location.pathname + "|" + document.title + "|" + (/\/play\/launch\//.test(location.pathname) ? gameImage() : ""); if (p !== lastPlace) { lastPlace = p; sendState(); } }, 2000);
     // The page's Content-Security-Policy (xbox.com's allows no local connection) is taken off by the extension's
     // rules.json; a page loaded before the browser applied the rules still has it: loaded once more
     document.addEventListener("securitypolicyviolation", (e) => {
@@ -135,6 +147,16 @@
     // PlayStation bits from VeyAmux (RemotePlay.h's Button) -> standard mapping indices
     const MAP = [[0, 0], [1, 1], [2, 2], [3, 3], [8, 4], [9, 5], [13, 8], [12, 9], [10, 10], [11, 11], [6, 12], [7, 13], [4, 14], [5, 15], [15, 16]];
     let announced = false;
+    // Xbox Cloud's stream menu button (top left in a game) is hidden while closed; the controller's Xbox / PS button
+    // (a short press; held, it opens VeyAmux's menu) opens and closes it instead of reaching the game
+    const GRIP = "#StreamHud button[class^=GripHandle-module__container]";
+    const hideGrip = () => {
+        const st = document.createElement("style");
+        st.textContent = GRIP + "[aria-expanded=false]{opacity:0 !important}";
+        (document.head || document.documentElement).appendChild(st);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hideGrip, {once: true}); else hideGrip();
+    let homeHeld = false, homeToMenu = false;
     const onMessage = (text) => {
         let m;
         try { m = JSON.parse(text); } catch (e) { return; }
@@ -142,6 +164,15 @@
         ++padMessages;
         const [bits, lx, ly, rx, ry, lt, rt] = m.pad;
         for (const [bit, i] of MAP) { const on = (bits >>> bit) & 1; buttons[i].pressed = buttons[i].touched = !!on; buttons[i].value = on; }
+        const home = !!((bits >>> 15) & 1);
+        if (home && !homeHeld) {
+            const grip = document.querySelector(GRIP);
+            homeToMenu = !!grip;
+            if (grip) { grip.click(); report("the Xbox / PS button: the stream menu"); }
+        }
+        homeHeld = home;
+        if (homeToMenu) { buttons[16].pressed = buttons[16].touched = false; buttons[16].value = 0; }   // (not to the game)
+        if (!home) homeToMenu = false;
         buttons[6].value = lt; buttons[6].pressed = buttons[6].touched = lt > 0.1;
         buttons[7].value = rt; buttons[7].pressed = buttons[7].touched = rt > 0.1;
         pad.axes[0] = lx; pad.axes[1] = ly; pad.axes[2] = rx; pad.axes[3] = ry;
