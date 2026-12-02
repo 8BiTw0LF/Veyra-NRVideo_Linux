@@ -893,3 +893,30 @@ imens (`DISABLE_LSFGVK=1`), og VeyAmux' egen frame generation kører ikke. Skift
 nedbrudsvagt som lsfg-vk (`afmf/launching`, `afmf/disabledAfterCrash`, ryddes efter 8 s), og ikke i VeyAmux' egen
 gamescope (`VEYAMUX_AFMF=0`). `AFMF_LOG=2` får laget til at skrive, hvad det gør. Testet her med lavapipe, både
 installeret og medfølgende: laget hægter sig på VeyAmux' swapchain og genererer billeder.
+
+## Frame generation: måling og egne mellembilleder (Debug)
+`FsrFrameGen` kan lave mellembilleder på tre måder (`EnhanceSettings::fgInterp`, i Debug under *Frame gen.* →
+*Mellembilleder*): 0 AMD FSR 3.1.6's frame interpolation, 1 afmf-linux' interpolering porteret til HLSL
+(`shaders/LxAfmf.hlsl`: FidelityFX optical flow pr. 8×8-blok, begge billeder flyttet halvvejs og midlet, nuværende pixel
+hvor de er uenige, HUD-pixels bevaret, ingen bevægelse over 128 px eller efter sceneskift), 2 VeyAmux' egen
+(`shaders/LxInterp.hlsl`). Benchmarket måler alle tre.
+
+VeyAmux' egen (variant 3, `VEYAMUX_FG_VARIANT`): det tætte sub-pixel-felt fra `MotionEstimator`, fixpunkt-søgning efter
+bevægelsen af det, der står ved pixlen halvvejs (`v = B(y − v/2)`, 3 skridt). Derefter konkurrerer feltets vektor, feltets
+vektorer 6 px til hver side og FidelityFX optical flows blokvektor (egen blok og fire naboer) om, hvem der bedst forklarer
+pixlen: begge billeder flyttet halvvejs og sammenlignet over 3×3 (bilateral matching; feltet foretrækkes lidt,
+`VEYAMUX_FG_SIGMA` = 0,9). Så: gennemsnit hvor de to sider er enige, ellers den side hvis felt passer; ensidet ved
+billedkanten; HUD-pixels bevaret. Varianter 1 og 2 (også et felt den anden vej, `MotionEstimator::recordReverse`, og
+round-trip-tjek for okklusion) gav intet og koster dobbelt; variant 0 er feltet alene.
+
+`veyamux-fg-test <shaderDir> [abyssal | raw:fil:BxH]` er en hold-out-test: af en 60 fps-sekvens får hver metode kun hvert
+andet billede og laver det imellem, som sammenlignes med det rigtige (PSNR over hele billedet og over den del, der
+bevæger sig), med GPU-tid pr. billede; plus "blend" og "repeat" som reference. `--save` gemmer sekvensen, `--methods`
+vælger metoder, `--dump` gemmer et billede pr. metode. Første tal (640×360, software-GPU, PSNR / bevægelig del):
+
+| | Demo (svømmer og drejer) | Sidescroller (parallakse, bold, HUD) |
+|---|---|---|
+| FSR 3.1.6 | 31,97 / 28,95 dB | 25,52 / 24,21 dB |
+| afmf-linux | 29,43 / 26,47 dB | 21,83 / 20,00 dB |
+| VeyAmux (variant 3) | 32,22 / 29,20 dB | 26,52 / 25,20 dB |
+| blend / repeat | 23,70 / 21,69 dB | 18,06 / 15,95 dB |
