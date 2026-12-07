@@ -29,6 +29,10 @@ struct Game {
     int runAhead = 0;        // frames run ahead (0-2): the game's own input delay taken away
     bool rewind = false;     // keep the last seconds, to step back through them
     bool lightgun = false;   // light guns: players 1 and 2 become light guns in the games that have them (arcade)
+    // a console light gun game (LightgunGames.h): the core's device by a word of its name ("zapper", "scope",
+    // "menacer", "justifier", "phaser", "guncon", "gun") on the ports in gunPortMask (bit 0 port 1, bit 1 port 2)
+    std::string gunDevice;
+    int gunPortMask = 0;
     // RetroAchievements (Achievements.h): the signed-in account and the console's number there (0: none)
     std::string raUser, raToken;
     int raConsole = 0;
@@ -58,6 +62,7 @@ void audio(int16_t* out, int frames);
 // ---- while a game runs (any thread; carried out between two frames)
 bool running();
 void saveState(int slot);
+std::string statePath(int slot);   // the running game's state file for a slot (0: the quick slot, 1-6 the slots)
 void loadState(int slot);
 bool hasState(int slot);
 void reset();
@@ -72,6 +77,12 @@ int discCount();
 int discIndex();
 void nextDisc();
 void setPaused(bool p);
+// netplay (RetroNetplay.h): two VeyAmux with the same game; the host is player 1, the one who joins player 2
+void netHost(int port);
+void netJoin(const std::string& host, int port);
+void netStop();
+struct NetStatus { int state = 0; int pingMs = 0, delay = 0, port = 0; };   // state: 0 off, 1 waiting, 2 connecting, 3 playing
+NetStatus netStatus();
 // the last thing that went wrong, or a done message ("State saved") for the UI; cleared when read
 std::string takeMessage();
 

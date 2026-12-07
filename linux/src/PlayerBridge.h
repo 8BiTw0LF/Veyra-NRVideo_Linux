@@ -23,6 +23,8 @@
 #include "Recorder.h"
 #include "MicInput.h"
 #include "AudioMeter.h"
+#include "AvSync.h"
+#include "Webcam.h"
 #include "ScreenCast.h"
 #include "ScreenCastPortal.h"
 #include <QImage>
@@ -75,6 +77,7 @@ class PlayerBridge : public QObject {
     // arcade: light guns (players 1 and 2 as guns in the games that have them, kept per system), whether the pointer
     // shows as a crosshair, and the running game's gun players (bit 0 player 1, bit 1 player 2)
     Q_PROPERTY(bool retroArcade READ retroArcade NOTIFY mediaChanged)
+    Q_PROPERTY(bool retroGunGame READ retroGunGame NOTIFY mediaChanged)   // arcade, or a console light gun game
     Q_PROPERTY(bool retroLightgun READ retroLightgun WRITE setRetroLightgun NOTIFY retroOptionsChanged)
     Q_PROPERTY(bool retroCrosshair READ retroCrosshair WRITE setRetroCrosshair NOTIFY retroOptionsChanged)
     // the white border a Sinden light gun's camera aims by, around the screen in gun games: 0 off, 1-3 thin / medium /
@@ -117,6 +120,10 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(double volume READ volume WRITE setVolume NOTIFY audioChanged)
     // Audio offset in ms (positive = sound later); capture can only delay the sound
     Q_PROPERTY(int audioDelay READ audioDelay WRITE setAudioDelay NOTIFY audioChanged)
+    // A/V sync measurement with a sync test clip on the source: 0 idle, 1 measuring, 2 measured, 3 nothing found
+    Q_PROPERTY(int avSyncState READ avSyncState NOTIFY avSyncChanged)
+    Q_PROPERTY(int avSyncOffset READ avSyncOffset NOTIFY avSyncChanged)   // ms, + = the sound comes after the picture
+    Q_PROPERTY(int avSyncSuggest READ avSyncSuggest NOTIFY avSyncChanged) // the sound delay that evens it out
     // Output device (sink name, "" = system default) and loudness levelling
     Q_PROPERTY(QString audioOutput READ audioOutput WRITE setAudioOutput NOTIFY audioChanged)
     Q_PROPERTY(bool normalize READ normalize WRITE setNormalize NOTIFY audioChanged)
@@ -178,6 +185,7 @@ class PlayerBridge : public QObject {
     Q_PROPERTY(QString language READ language NOTIFY languageChanged)
     Q_PROPERTY(QString languageChoice READ languageChoice WRITE setLanguageChoice NOTIFY languageChanged)
     Q_PROPERTY(int retroLines READ retroLines WRITE setRetroLines NOTIFY enhanceChanged)
+    Q_PROPERTY(int retroLook READ retroLook WRITE setRetroLook NOTIFY enhanceChanged)   // 0 CRT-Geom ... 4 LCD
     // pixel-perfect scaling (EnhanceSettings::pixelPerfect); pixelDisplay = the display enlarges with sharp pixels now
     Q_PROPERTY(bool pixelPerfect READ pixelPerfect WRITE setPixelPerfect NOTIFY enhanceChanged)
     Q_PROPERTY(int pixelGrid READ pixelGrid WRITE setPixelGrid NOTIFY enhanceChanged)
@@ -233,7 +241,15 @@ class PlayerBridge : public QObject {
     // the microphone in recordings, the replay and the live stream (never the speakers): on, its input, RNNoise noise
     // suppression, volume 0..2, and the level now (0..1, while it runs)
     Q_PROPERTY(bool micOn READ micOn WRITE setMicOn NOTIFY micChanged)
+    // recordings and the replay get frame generation's in-between frames too (as smooth as the screen)
+    Q_PROPERTY(bool recWithFg READ recWithFg WRITE setRecWithFg NOTIFY micChanged)
     Q_PROPERTY(QString micDevice READ micDevice WRITE setMicDevice NOTIFY micChanged)
+    // a webcam in a corner of recordings, the replay and the stream ("" = none); corner 0-3; size in % of the width
+    Q_PROPERTY(QString camDevice READ camDevice WRITE setCamDevice NOTIFY camChanged)
+    // GPU-direct recording (experimental): the encoder reads the GPU's picture itself (VA-API), no copies through the CPU
+    Q_PROPERTY(bool recDirect READ recDirect WRITE setRecDirect NOTIFY micChanged)
+    Q_PROPERTY(int camCorner READ camCorner WRITE setCamCorner NOTIFY camChanged)
+    Q_PROPERTY(int camSize READ camSize WRITE setCamSize NOTIFY camChanged)
     Q_PROPERTY(bool micDenoise READ micDenoise WRITE setMicDenoise NOTIFY micChanged)
     Q_PROPERTY(double micGain READ micGain WRITE setMicGain NOTIFY micChanged)
     Q_PROPERTY(double micLevel READ micLevel NOTIFY micLevelChanged)
@@ -342,6 +358,7 @@ public:
     // the touchscreen of the game (x / y 0..1 of its picture)
     Q_INVOKABLE void retroPointer(bool down, double x, double y);
     bool retroArcade() const { return retroActive() && retroSystem_ == QLatin1String("arcade"); }
+    bool retroGunGame() const { return retroActive() && retroGunGame_; }
     bool retroLightgun() const;
     void setRetroLightgun(bool on);
     bool retroCrosshair() const;
@@ -417,6 +434,7 @@ public:
     static QString systemLanguage();
     void setTheme(const QString& t);
     int retroLines() const { return s_.retroLines; }
+    int retroLook() const { return s_.retroLook; }
     bool pixelPerfect() const { return s_.pixelPerfect; }
     int pixelGrid() const { return s_.pixelGrid; }
     bool pixelDisplay() const { return s_.pixelActive(); }
@@ -538,6 +556,11 @@ public:
 
     void setVolume(double v);
     int audioDelay() const { return audioDelay_; }
+    int avSyncState() const { return avSyncState_; }
+    int avSyncOffset() const { return avSyncOffset_; }
+    int avSyncSuggest() const { return std::clamp(int(std::lround((audioDelay_ - avSyncOffset_) / 10.0)) * 10, -300, 300); }
+    Q_INVOKABLE void avSyncMeasure();
+    Q_INVOKABLE void avSyncApply() { setAudioDelay(avSyncSuggest()); avSyncState_ = 0; emit avSyncChanged(); }
     void setAudioDelay(int ms) { audioDelay_ = std::clamp(ms, -300, 300); engine_.setAudioDelay(audioDelay_); QSettings().setValue("audio/delayMs", audioDelay_); emit audioChanged(); }
     void setMuted(bool m);
     void setEnhance(bool v);
@@ -547,6 +570,7 @@ public:
     void setDeflicker(bool v);
     void setRetroTv(bool v) { s_.retroTv = v; applyEnhance(); }
     void setRetroLines(int v) { s_.retroLines = (v == 0 || v == 240 || v == 480) ? v : 240; applyEnhance(); }
+    void setRetroLook(int v) { s_.retroLook = std::clamp(v, 0, 4); applyEnhance(); }
     void setPixelPerfect(bool v) { s_.pixelPerfect = v; applyEnhance(); }
     void setPixelGrid(int v) { s_.pixelGrid = std::clamp(v, 0, 1); applyEnhance(); }
     void setFrameGenMode(int v);
@@ -738,9 +762,22 @@ public slots:
     QString captureHelp() const;   // why no capture card is listed (device files without access, another program), or empty
     QVariantList audioSources();
     Q_INVOKABLE QVariantList audioSinks();   // [{name, desc}] from pactl
+    bool recWithFg() const { return QSettings().value("rec/withFg", true).toBool(); }
+    void setRecWithFg(bool on) { QSettings().setValue("rec/withFg", on); if (liveVk_) liveVk_->setRecordFg(on && !rec_->streaming()); emit micChanged(); }
     bool micOn() const { return QSettings().value("rec/mic", false).toBool(); }
     void setMicOn(bool on) { QSettings().setValue("rec/mic", on); mic_.clearError(); updateMic(); emit micChanged(); }
     QString micDevice() const { return QSettings().value("rec/micDevice").toString(); }
+    QString camDevice() const { return QSettings().value("cam/device").toString(); }
+    bool recDirect() const { return QSettings().value("rec/direct", false).toBool(); }
+    void setRecDirect(bool v) { QSettings().setValue("rec/direct", v); updateRecordSource(); emit micChanged(); }
+    int camCorner() const { return QSettings().value("cam/corner", 0).toInt(); }
+    int camSize() const { return QSettings().value("cam/size", 22).toInt(); }
+    void setCamDevice(const QString& d) { QSettings().setValue("cam/device", d); cam_->stop(); updateCam(); emit camChanged(); }
+    void setCamCorner(int c) { QSettings().setValue("cam/corner", std::clamp(c, 0, 3)); updateCam(); emit camChanged(); }
+    void setCamSize(int s) { QSettings().setValue("cam/size", std::clamp(s, 5, 50)); updateCam(); emit camChanged(); }
+    // the webcams (video devices that are not the capture card in use)
+    Q_INVOKABLE QVariantList cameras();
+    void updateCam();
     void setMicDevice(const QString& d) { QSettings().setValue("rec/micDevice", d); mic_.stop(); mic_.clearError(); updateMic(); emit micChanged(); }
     bool micDenoise() const { return QSettings().value("rec/micDenoise", true).toBool(); }
     void setMicDenoise(bool on) { QSettings().setValue("rec/micDenoise", on); mic_.setDenoise(on); emit micChanged(); }
@@ -801,6 +838,17 @@ public slots:
                   bool resume = false);
     void retroRewindHold(bool held);              // the keyboard's rewind key (held)
     void retroSaveState();
+    // save states 1-6, each with a picture of the moment (<state>.png): [{slot, used, time, thumb}]
+    Q_INVOKABLE QVariantList retroSlots();
+    Q_INVOKABLE void retroSaveSlot(int slot);
+    Q_INVOKABLE void retroLoadSlot(int slot);
+    // netplay (Libretro.h): {state 0 off / 1 waiting / 2 connecting / 3 playing, ping, delay, port}
+    Q_INVOKABLE QVariantMap retroNetStatus();
+    Q_INVOKABLE void retroNetHost(int port);
+    Q_INVOKABLE void retroNetJoin(const QString& address);   // "host" or "host:port"
+    Q_INVOKABLE void retroNetStop();
+    Q_INVOKABLE QStringList localAddresses();                 // this machine's addresses (for the other player)
+    Q_INVOKABLE QString retroNetLastJoin() const { return QSettings().value("games/netJoin").toString(); }
     void retroLoadState();
     void retroReset();
     void retroPause(bool paused);                  // while the menu is open
@@ -957,6 +1005,9 @@ signals:
     void retroDiscChanged();
     void micChanged();
     void micLevelChanged();
+    void camChanged();
+    void avSyncChanged();
+    void retroSlotsChanged();
     void retroGunsChanged();
     void retroOptionsChanged();
     void subtitleStyleChanged();
@@ -1023,6 +1074,7 @@ private:
     bool touchEnabled_ = QSettings().value("ui/touch", true).toBool();
     int retroDiscs_ = 0, retroDisc_ = 0;
     int retroGuns_ = 0, retroGunPlayers_ = 0;
+    bool retroGunGame_ = false;
     QString retroRom_;   // the running game's file (a light gun game is remembered: games/gunGames)
     bool lightgunsOn_ = false;
     std::mutex gunViewM_;
@@ -1037,6 +1089,10 @@ private:
     int demoPose_ = 0;
     std::vector<veyamux::CaptureMode> lastModes_;
     veyamux::AudioMeter meter_;
+    veyamux::AvSync avSync_;
+    std::shared_ptr<veyamux::Webcam> cam_ = std::make_shared<veyamux::Webcam>();
+    int avSyncState_ = 0, avSyncOffset_ = 0;
+    bool recSinkRec_ = false;
     QString theme_;
     // measured game resolution for pixel-perfect "Measured": taken over once it has been the same for ~1.5 s
     int gridCandW_ = 0, gridCandH_ = 0, gridStable_ = 0;

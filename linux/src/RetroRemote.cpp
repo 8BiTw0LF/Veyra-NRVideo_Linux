@@ -54,6 +54,7 @@ struct Shared {
     int infoW, infoH;
     float infoAspect;
     int infoGuns;
+    std::atomic<int> netState, netPing, netDelay, netPort;   // netplay (Libretro.h NetStatus)
     std::atomic<uint64_t> audioWritten;              // sound frames the child put in the ring
     int16_t ring[kRing * 2];
     std::atomic<uint64_t> frameSeq;                  // the newest picture is in slot frameSeq % kSlots
@@ -89,7 +90,7 @@ std::string packGame(const Game& g) {
     std::string s;
     for (const std::string* f : {&g.core, &g.rom, &g.title, &g.systemDir, &g.saveDir, &g.stateDir}) s += *f + kSep;
     s += std::to_string(g.stickAsDpad) + kSep + std::to_string(g.resume) + kSep + std::to_string(g.runAhead) + kSep + std::to_string(g.rewind);
-    s += kSep + g.raUser + kSep + g.raToken + kSep + std::to_string(g.raConsole) + kSep + std::to_string(g.lightgun);
+    s += kSep + g.raUser + kSep + g.raToken + kSep + std::to_string(g.raConsole) + kSep + std::to_string(g.lightgun) + kSep + g.gunDevice + kSep + std::to_string(g.gunPortMask);
     return s;
 }
 Game unpackGame(const std::string& s) {
@@ -103,6 +104,7 @@ Game unpackGame(const std::string& s) {
     g.stickAsDpad = f[6] == "1"; g.resume = f[7] == "1"; g.runAhead = std::atoi(f[8].c_str()); g.rewind = f[9] == "1";
     if (f.size() >= 13) { g.raUser = f[10]; g.raToken = f[11]; g.raConsole = std::atoi(f[12].c_str()); }
     if (f.size() >= 14) g.lightgun = f[13] == "1";
+    if (f.size() >= 16) { g.gunDevice = f[14]; g.gunPortMask = std::atoi(f[15].c_str()); }
     return g;
 }
 
@@ -274,6 +276,12 @@ bool running() { return alive() && cl.sh && cl.sh->running.load(); }
 void command(const std::string& cmd) { if (alive()) sendMsg(cl.sock, cmd); }
 int discCount() { return alive() && cl.sh ? cl.sh->discCount.load() : 0; }
 int discIndex() { return alive() && cl.sh ? cl.sh->discIndex.load() : 0; }
+NetStatus netStatus() {
+    NetStatus s;
+    if (!alive() || !cl.sh || !cl.sh->running.load()) return s;
+    s.state = cl.sh->netState.load(); s.pingMs = cl.sh->netPing.load(); s.delay = cl.sh->netDelay.load(); s.port = cl.sh->netPort.load();
+    return s;
+}
 std::string takeMessage() { std::lock_guard l(cl.msgM); std::string m; m.swap(cl.message); return m; }
 
 InfoOut info() {
@@ -297,6 +305,7 @@ bool open(std::string& error) {
     Shared* sh = cl.sh;
     // a fresh start: no picture, no sound, nothing running
     sh->frameSeq = 0; sh->audioWritten = 0; sh->audioRead = 0; sh->running = 0; sh->discCount = 0; sh->discIndex = 0;
+    sh->netState = 0; sh->netPing = 0; sh->netDelay = 0; sh->netPort = 0;
     sh->rewinding = 0; sh->paused = 0; sh->runAhead = cl.game.runAhead; sh->rewind = cl.game.rewind;
     sh->infoSeq = 0; sh->infoCore[0] = 0; sh->infoFps = 0; sh->infoW = sh->infoH = 0; sh->infoGuns = 0;
     for (int gi = 0; gi < 2; ++gi) { sh->gunPos[gi] = 0; sh->gunBtn[gi] = kGunOff; }
@@ -528,6 +537,8 @@ int hostMain() {
                         sh->running = running() ? 1 : 0;
                         sh->discCount = discCount();
                         sh->discIndex = discIndex();
+                        const NetStatus ns = netStatus();
+                        sh->netState = ns.state; sh->netPing = ns.pingMs; sh->netDelay = ns.delay; sh->netPort = ns.port;
                         const Info i = info();
                         sh->infoSeq.fetch_add(1);
                         std::snprintf(sh->infoCore, sizeof sh->infoCore, "%s", i.core.c_str());
@@ -546,6 +557,13 @@ int hostMain() {
             reset();
         } else if (m == "disc") {
             nextDisc();
+        } else if (m.rfind("nethost ", 0) == 0) {
+            netHost(std::atoi(m.c_str() + 8));
+        } else if (m.rfind("netjoin ", 0) == 0) {   // "netjoin <port> <host>"
+            const size_t sp = m.find(' ', 8);
+            if (sp != std::string::npos) netJoin(m.substr(sp + 1), std::atoi(m.c_str() + 8));
+        } else if (m == "netstop") {
+            netStop();
         } else if (m == "close") {
             break;
         }

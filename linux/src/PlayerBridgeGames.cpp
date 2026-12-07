@@ -4,6 +4,14 @@
 #include "Libretro.h"
 #include "Achievements.h"
 #include "LightGun.h"
+#include <QHostAddress>
+#include <QNetworkInterface>
+#include <QMutexLocker>
+#include <QImage>
+#include <QUrl>
+#include <QLocale>
+#include "LightgunGames.h"
+#include "GameLibrary.h"
 #include "RemotePlay.h"
 #include "Moonlight.h"
 #include "Gfn.h"
@@ -41,7 +49,16 @@ void PlayerBridge::openGame(const QString& core, const QString& rom, const QStri
     g.rewind = retroRewind();
     g.resume = resume;
     g.lightgun = systemId == QLatin1String("arcade") && retroLightgun();
-    if (g.lightgun && !lightgunsOn_) {   // two guns: each read from its own device (when it can be read)
+    // a console light gun game (the Zapper, Super Scope, Menacer, Light Phaser, GunCon, Virtua Gun), known by its title
+    retroGunGame_ = g.lightgun;
+    if (systemId != QLatin1String("arcade") && retroLightgun())
+        if (const veyamux::ConsoleGunGame* cg = veyamux::GameLibrary::consoleGunGame(systemId, title)) {
+            g.gunDevice = cg->device;
+            g.gunPortMask = cg->ports;
+            retroGunGame_ = true;
+        }
+    if (!systemId.isEmpty() && systemId != QLatin1String("arcade") && veyamux::GameLibrary::consoleGunGame(systemId, title)) retroGunGame_ = true;
+    if ((g.lightgun || !g.gunDevice.empty()) && !lightgunsOn_) {   // two guns: each read from its own device (when it can be read)
         lightgunsOn_ = true;
         veyamux::lightgun::start([this](int player, double sx, double sy, uint32_t buttons) {
             double v[4];
@@ -110,6 +127,67 @@ void PlayerBridge::setGunView(double x, double y, double w, double h) {
 }
 
 void PlayerBridge::retroSaveState() { if (retroActive()) veyamux::retro::saveState(0); }
+
+QVariantList PlayerBridge::retroSlots() {
+    QVariantList out;
+    if (!retroActive()) return out;
+    for (int slot = 1; slot <= 6; ++slot) {
+        const QString path = QString::fromStdString(veyamux::retro::statePath(slot));
+        const QFileInfo f(path), t(path + ".png");
+        QVariantMap m;
+        m["slot"] = slot;
+        m["used"] = f.exists();
+        m["time"] = f.exists() ? QLocale().toString(f.lastModified(), QLocale::ShortFormat) : QString();
+        m["thumb"] = t.exists() ? QUrl::fromLocalFile(t.absoluteFilePath()).toString() + "?" + QString::number(t.lastModified().toMSecsSinceEpoch()) : QString();
+        out << m;
+    }
+    return out;
+}
+
+void PlayerBridge::retroSaveSlot(int slot) {
+    if (!retroActive() || slot < 1 || slot > 6) return;
+    veyamux::retro::saveState(slot);
+    // the picture of the moment, small (the finished picture, as a screenshot takes it)
+    const QString thumb = QString::fromStdString(veyamux::retro::statePath(slot)) + ".png";
+    auto save = [this, thumb](QImage img) {
+        if (s_.hdrOut) img = sdrCopy(img);
+        if (!img.isNull()) img.convertToFormat(QImage::Format_RGB888).scaledToWidth(320, Qt::SmoothTransformation).save(thumb, "PNG");
+        QMetaObject::invokeMethod(this, [this] { emit retroSlotsChanged(); }, Qt::QueuedConnection);
+    };
+    if (liveVulkanActive()) liveVk_->requestScreenshot(save);
+    else { QImage img; { QMutexLocker l(&imgMutex_); img = image_; } save(img); }
+}
+
+QVariantMap PlayerBridge::retroNetStatus() {
+    const auto s = veyamux::retro::netStatus();
+    return {{"state", s.state}, {"ping", s.pingMs}, {"delay", s.delay}, {"port", s.port}};
+}
+void PlayerBridge::retroNetHost(int port) { if (retroActive()) veyamux::retro::netHost(std::clamp(port, 1024, 65535)); }
+void PlayerBridge::retroNetJoin(const QString& address) {
+    if (!retroActive()) return;
+    QString host = address.trimmed();
+    int port = 55435;
+    // host:port (an IPv6 address in brackets: [::1]:55435)
+    if (host.startsWith('[')) {
+        const int end = host.indexOf(']');
+        if (end > 0) { if (host.mid(end + 1).startsWith(':')) port = host.mid(end + 2).toInt(); host = host.mid(1, end - 1); }
+    } else if (host.count(':') == 1) {
+        port = host.section(':', 1).toInt();
+        host = host.section(':', 0, 0);
+    }
+    if (host.isEmpty() || port <= 0 || port > 65535) return;
+    QSettings().setValue("games/netJoin", address.trimmed());
+    veyamux::retro::netJoin(host.toStdString(), port);
+}
+void PlayerBridge::retroNetStop() { veyamux::retro::netStop(); }
+QStringList PlayerBridge::localAddresses() {
+    QStringList out;
+    for (const QHostAddress& a : QNetworkInterface::allAddresses())
+        if (!a.isLoopback() && !a.isLinkLocal() && a.protocol() == QAbstractSocket::IPv4Protocol) out << a.toString();
+    return out;
+}
+
+void PlayerBridge::retroLoadSlot(int slot) { if (retroActive() && slot >= 1 && slot <= 6) veyamux::retro::loadState(slot); }
 void PlayerBridge::retroLoadState() { if (retroActive()) veyamux::retro::loadState(0); }
 void PlayerBridge::retroReset() { if (retroActive()) veyamux::retro::reset(); }
 void PlayerBridge::retroPause(bool paused) { veyamux::retro::setPaused(paused && retroActive()); }

@@ -20,6 +20,26 @@ Rectangle {
     readonly property real fit: contentScale
     // a control inside the scrolling settings (not the header with the tabs): where the controller starts
     function inContent(t) { for (var p = t; p; p = p.parent) if (p === flickArea.contentItem) return true; return false }
+    property bool netOpen: false
+    property var net: ({ state: 0, ping: 0, delay: 0, port: 0 })
+    property var netAddrs: []
+    component NetField: Rectangle {
+        id: nf
+        property alias text: nfIn.text
+        property string placeholder
+        signal accepted()
+        height: 34; radius: 9 * Theme.round; color: Theme.surface; border.color: nfIn.activeFocus ? Theme.accentLine : Theme.border
+        TextInput {
+            id: nfIn; anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+            verticalAlignment: TextInput.AlignVCenter; color: Theme.text; font.pixelSize: 15; clip: true; selectByMouse: true; maximumLength: 260
+            onAccepted: nf.accepted()
+            Text { font.family: Theme.font; anchors.verticalCenter: parent.verticalCenter; visible: !parent.text && !parent.activeFocus
+                text: nf.placeholder; color: Theme.dim; font.pixelSize: 15; width: parent.width; elide: Text.ElideRight }
+        }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: nfIn.forceActiveFocus() }
+    }
+    property bool slotsOpen: false
+    property var slots: []
     function switchTab(step) { tab = (tab + step + tabs.length) % tabs.length; flickArea.contentY = 0 }
 
     property int tab: 0
@@ -144,7 +164,62 @@ Rectangle {
         height: visible ? implicitHeight : 0
         Btn { visible: player.retroActive; text: tr("gameSave"); onClicked: player.retroSaveState() }
         Btn { visible: player.retroActive; text: tr("gameLoad"); onClicked: player.retroLoadState() }
+        Btn { visible: player.retroActive; text: tr("gameSlots") + (menu.slotsOpen ? " ▴" : " ▾")
+            onClicked: { menu.slotsOpen = !menu.slotsOpen; if (menu.slotsOpen) menu.slots = player.retroSlots() } }
+        Btn { visible: player.retroActive; text: tr("netTitle") + (menu.netOpen ? " ▴" : " ▾")
+            onClicked: { menu.netOpen = !menu.netOpen; if (menu.netOpen) { menu.net = player.retroNetStatus(); menu.netAddrs = player.localAddresses() } } }
         Btn { visible: player.retroActive; text: tr("gameReset"); onClicked: player.retroReset() }
+        // netplay: two VeyAmux with the same game; the host is player 1
+        Column {
+            visible: player.retroActive && menu.netOpen
+            width: parent.width; spacing: 8
+            Timer { interval: 500; repeat: true; running: menu.open && menu.netOpen && player.retroActive; onTriggered: menu.net = player.retroNetStatus() }
+            Text { width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; font.pixelSize: 14
+                color: menu.net.state === 3 ? Theme.ok : Theme.muted
+                text: menu.net.state === 3 ? tr("netPlaying").arg(menu.net.ping).arg(menu.net.delay)
+                    : menu.net.state === 1 ? tr("netWaiting").arg(menu.netAddrs.length ? menu.netAddrs.join(", ") : "?").arg(menu.net.port)
+                    : menu.net.state === 2 ? tr("netConnecting") : tr("netHint") }
+            Row {
+                visible: !menu.net.state; spacing: 8
+                Btn { text: tr("netHost"); onClicked: player.retroNetHost(55435) }
+            }
+            Row {
+                visible: !menu.net.state; spacing: 8
+                NetField { id: netAddr; width: Math.min(240, nowBar.width - 120); placeholder: "192.168.1.20"; text: player.retroNetLastJoin()
+                    onAccepted: player.retroNetJoin(text) }
+                Btn { text: tr("netJoin"); onClicked: player.retroNetJoin(netAddr.text) }
+            }
+            Btn { visible: menu.net.state > 0; text: tr("netStop"); danger: true; onClicked: player.retroNetStop() }
+        }
+        // save states 1-6 with a picture of the moment each was saved
+        Grid {
+            visible: player.retroActive && menu.slotsOpen
+            width: parent.width; columns: 3; spacing: 8
+            Connections { target: player; function onRetroSlotsChanged() { menu.slots = player.retroSlots() } }
+            Repeater {
+                model: menu.slots
+                delegate: Rectangle {
+                    required property var modelData
+                    width: (nowBar.width - 16) / 3; height: width * 0.75 + 74; radius: 10 * Theme.round
+                    color: Theme.surface; border.color: Theme.border
+                    Column {
+                        anchors { fill: parent; margins: 6 } spacing: 4
+                        Rectangle {
+                            width: parent.width; height: width * 0.75 - 4; color: "black"; radius: 6 * Theme.round; clip: true
+                            Image { anchors.fill: parent; source: modelData.thumb; fillMode: Image.PreserveAspectFit; asynchronous: true; cache: false }
+                            Text { anchors.centerIn: parent; visible: !modelData.used; text: tr("slotEmpty"); color: Theme.dim; font.family: Theme.font; font.pixelSize: 14 }
+                        }
+                        Text { width: parent.width; elide: Text.ElideRight; font.family: Theme.font; font.pixelSize: 13; color: Theme.muted
+                            text: tr("slot") + " " + modelData.slot + (modelData.used ? "  ·  " + modelData.time : "") }
+                        Row {
+                            spacing: 6
+                            Btn { text: tr("gameSave"); onClicked: player.retroSaveSlot(modelData.slot) }
+                            Btn { visible: modelData.used; text: tr("gameLoad"); onClicked: { player.retroLoadSlot(modelData.slot); menu.open = false } }
+                        }
+                    }
+                }
+            }
+        }
         // run-ahead (the game's own input delay taken away) and rewind, kept for this system
         Item { visible: player.retroActive; width: parent.width; height: 1 }
         Text { visible: player.retroActive; height: 38; verticalAlignment: Text.AlignVCenter; font.family: Theme.font
@@ -159,15 +234,15 @@ Rectangle {
         Text { visible: player.retroActive; width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.dim; font.pixelSize: 12
             text: tr("runAheadHint") + " " + (player.retroRewindOnL2 ? tr("rewindHintL2") : tr("rewindHintKey")) }
         // arcade: light guns (players 1 and 2 in gun games, from the next start) and the crosshair
-        Item { visible: player.retroArcade; width: parent.width; height: 1 }
-        Btn { visible: player.retroArcade; text: tr("lightgun") + (player.retroLightgun ? " ✓" : ""); opacity: player.retroLightgun ? 1 : 0.6
+        Item { visible: player.retroGunGame; width: parent.width; height: 1 }
+        Btn { visible: player.retroGunGame; text: tr("lightgun") + (player.retroLightgun ? " ✓" : ""); opacity: player.retroLightgun ? 1 : 0.6
             onClicked: player.retroLightgun = !player.retroLightgun }
-        Btn { visible: player.retroArcade && player.retroLightgun; text: tr("crosshair") + (player.retroCrosshair ? " ✓" : ""); opacity: player.retroCrosshair ? 1 : 0.6
+        Btn { visible: player.retroGunGame && player.retroLightgun; text: tr("crosshair") + (player.retroCrosshair ? " ✓" : ""); opacity: player.retroCrosshair ? 1 : 0.6
             onClicked: player.retroCrosshair = !player.retroCrosshair }
-        Btn { visible: player.retroArcade && player.retroLightgun
+        Btn { visible: player.retroGunGame && player.retroLightgun
             text: tr("gunBorder") + ": " + [tr("subsOff"), tr("gunBorderThin"), tr("gunBorderMedium"), tr("gunBorderThick")][player.retroGunBorder]
             opacity: player.retroGunBorder > 0 ? 1 : 0.6; onClicked: player.retroGunBorder = (player.retroGunBorder + 1) % 4 }
-        Text { visible: player.retroArcade; width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.dim; font.pixelSize: 12
+        Text { visible: player.retroGunGame; width: parent.width; wrapMode: Text.Wrap; font.family: Theme.font; color: Theme.dim; font.pixelSize: 12
             text: tr("lightgunHint") + (player.retroGunInfo !== "" ? " " + tr("lightgunFound") + " " + player.retroGunInfo : "") }
         // the emulator for this system (from the next start), when it has more than one
         Item { visible: player.retroActive && player.retroCores.length > 1; width: parent.width; height: 1 }
@@ -496,6 +571,14 @@ Rectangle {
                         width: parent.width; spacing: 10
                         SwitchRow { text: "Retro TV"; checked: player.retroTv; onToggled: (v) => player.retroTv = v }
                         Hint { text: tr("retroHint") }
+                        // the look: the five most used CRT / LCD shaders of RetroArch's library
+                        Label_ { visible: player.retroTv; text: tr("retroLook") }
+                        Segmented {
+                            visible: player.retroTv; width: parent.width
+                            model: ["Geom", "Lottes", "Easymode", "zfast", "LCD"]
+                            current: player.retroLook; onPicked: (i) => player.retroLook = i
+                        }
+                        Hint { visible: player.retroTv; text: tr("retroLookHint" + player.retroLook) }
                         Label_ { visible: player.retroTv; text: tr("retroLines") }
                         Segmented {
                             visible: player.retroTv; width: parent.width
@@ -571,6 +654,16 @@ Rectangle {
                     Sep {}
                     Param { label: tr("audioDelay"); from: -300; to: 300; decimals: 0; neutral: 0; value: player.audioDelay; onMoved: (v) => player.audioDelay = Math.round(v / 10) * 10 }
                     Hint { text: tr("audioDelayHint") }
+                    // measure it: an A/V sync test clip on the console / PC (a flash with a beep each second)
+                    Row {
+                        visible: player.live; spacing: 8
+                        Btn { text: player.avSyncState === 1 ? tr("avSyncBusy") : tr("avSyncMeasure"); enabled: player.avSyncState !== 1
+                              onClicked: player.avSyncMeasure() }
+                        Btn { visible: player.avSyncState === 2; text: tr("avSyncApply").arg(player.avSyncSuggest); onClicked: player.avSyncApply() }
+                    }
+                    Hint { visible: player.live
+                        text: player.avSyncState === 2 ? tr("avSyncResult").arg(player.avSyncOffset > 0 ? "+" + player.avSyncOffset : player.avSyncOffset)
+                            : player.avSyncState === 3 ? tr("avSyncNone") : tr("avSyncHint") }
                     SwitchRow { text: tr("normalize"); checked: player.normalize; onToggled: (v) => player.normalize = v }
                     SwitchRow { text: tr("surround"); checked: player.surround; onToggled: (v) => player.surround = v }
                     Hint { text: tr("surroundHint") }
@@ -581,6 +674,12 @@ Rectangle {
                     visible: menu.tab === 4
                     width: parent.width; spacing: 16
                     RecordSection { width: parent.width; tr: menu.tr }
+                    Sep {}
+                    // frame generation's in-between frames in recordings and the replay
+                    SwitchRow { text: tr("recWithFg"); checked: player.recWithFg; onToggled: (v) => player.recWithFg = v }
+                    Hint { text: tr("recWithFgHint") }
+                    SwitchRow { text: tr("recDirect"); checked: player.recDirect; onToggled: (v) => player.recDirect = v }
+                    Hint { text: tr("recDirectHint") }
                     Sep {}
                     // the microphone: a commentary track in recordings, the replay and the live stream
                     Column {
@@ -623,6 +722,39 @@ Rectangle {
                                 }
                             }
                         }
+                    }
+                    Sep {}
+                    // a webcam in a corner of recordings, the replay and the stream
+                    Column {
+                        id: camPage
+                        width: parent.width; spacing: 10
+                        property var cams: []
+                        Component.onCompleted: cams = player.cameras()
+                        Connections { target: menu; function onOpenChanged() { if (menu.open) camPage.cams = player.cameras() } }
+                        Title { text: tr("camTitle") }
+                        Hint { text: tr("camHint") }
+                        Column {
+                            width: parent.width; spacing: 4
+                            Repeater {
+                                model: [{ path: "", name: tr("camNone") }].concat(camPage.cams.slice(0, 6))
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    readonly property bool sel: player.camDevice === modelData.path
+                                    width: camPage.width; height: 32; radius: 8 * Theme.round
+                                    color: camMa.containsMouse ? Theme.surfaceHover : Theme.surface
+                                    gradient: sel ? Theme.sunset : null
+                                    Text { font.family: Theme.font; anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                                        text: modelData.name; elide: Text.ElideRight; font.pixelSize: 15; color: parent.sel ? Theme.accentInk : Theme.text }
+                                    MouseArea { id: camMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: player.camDevice = modelData.path }
+                                }
+                            }
+                        }
+                        Label_ { visible: player.camDevice !== ""; text: tr("camCorner") }
+                        Segmented { visible: player.camDevice !== ""; width: parent.width; model: tr("camCorners"); current: player.camCorner; onPicked: (i) => player.camCorner = i }
+                        Label_ { visible: player.camDevice !== ""; text: tr("camSize") }
+                        Segmented { visible: player.camDevice !== ""; width: parent.width; model: tr("camSizes")
+                            readonly property var pct: [15, 22, 30]
+                            current: Math.max(0, pct.indexOf(player.camSize)); onPicked: (i) => player.camSize = pct[i] }
                     }
                     Sep {}
                     // comparison clips and markers

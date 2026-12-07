@@ -139,8 +139,58 @@ static bool runOnce(const std::string& core, const std::string& rom, const fs::p
     return true;
 }
 
+// netplay between two test processes (run_retro_test.sh starts both): the same game, the host player 1; both must reach
+// "playing together" and stay so for 3 s (the emulator is deterministic: no drift, no disconnect)
+static int netplayMain(const std::string& role, const std::string& core, const std::string& rom, int port) {
+    const fs::path dir = fs::temp_directory_path() / ("veyamux-netplay-" + role);
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    retro::Game g;
+    g.core = core; g.rom = rom; g.title = "net";
+    g.systemDir = (dir / "bios").string(); g.saveDir = (dir / "saves").string(); g.stateDir = (dir / "states").string();
+    retro::setGame(g);
+    retro::Stream s;
+    std::string e;
+    if (!s.open(e)) { std::printf("[%s] open: %s\n", role.c_str(), e.c_str()); return 1; }
+    std::atomic<bool> stop{false};
+    std::thread a([&] { std::vector<int16_t> buf(240 * 2); while (!stop) retro::audio(buf.data(), 240); });
+    if (role == "host") retro::netHost(port);
+    else { std::this_thread::sleep_for(std::chrono::milliseconds(1500)); retro::netJoin("127.0.0.1", port); }
+    RawFrame f;
+    const auto t0 = std::chrono::steady_clock::now();
+    std::chrono::steady_clock::time_point playingSince{};
+    bool ok = false;
+    int frames = 0;
+    const double need = 3.0;
+    while (std::chrono::steady_clock::now() - t0 < std::chrono::seconds(20)) {
+        if (s.readLatest(f, 50, e) == retro::Stream::Result::Frame) ++frames;
+        if (std::string m = retro::takeMessage(); !m.empty()) std::printf("[%s] %s\n", role.c_str(), m.c_str());
+        const auto st = retro::netStatus();
+        if (st.state == 3) {
+            if (playingSince.time_since_epoch().count() == 0) playingSince = std::chrono::steady_clock::now(), frames = 0;
+            if (std::chrono::steady_clock::now() - playingSince > std::chrono::duration<double>(need)) {
+                std::printf("[%s] playing together for %.0f s: %d pictures, %d ms, delay %d\n", role.c_str(), need, frames, st.pingMs, st.delay);
+                ok = frames > 40 * need;
+                // a moment more before leaving, so the other side also gets its 3 s
+                const auto t1 = std::chrono::steady_clock::now();
+                while (std::chrono::steady_clock::now() - t1 < std::chrono::seconds(2)) s.readLatest(f, 50, e);
+                break;
+            }
+        } else if (playingSince.time_since_epoch().count() != 0) {
+            std::printf("[%s] netplay ended early (state %d)\n", role.c_str(), st.state);
+            break;
+        }
+    }
+    stop = true;
+    a.join();
+    s.close();
+    std::printf("[%s] netplay %s\n", role.c_str(), ok ? "ok" : "FAILED");
+    return ok ? 0 : 1;
+}
+
 int main(int argc, char** argv) {
     if (argc >= 2 && std::strcmp(argv[1], "--retro-host") == 0) return retro::hostMain();   // the child (second half)
+    if (argc >= 6 && std::strcmp(argv[1], "--netplay") == 0) return netplayMain(argv[2], argv[3], argv[4], std::atoi(argv[5]));
     if (argc < 3) { std::fprintf(stderr, "usage: %s <core.so> <game>\n", argv[0]); return 2; }
     const fs::path dir = fs::temp_directory_path() / "veyamux-retro-test";
     fs::remove_all(dir);
@@ -266,6 +316,34 @@ int main(int argc, char** argv) {
             std::printf("     reload, start: %d,%d,%d  %d,%d,%d\n", a[0], a[1], a[2], b[0], b[1], b[2]);
             check(a[0] == 255 && b[0] == 255 && b[1] == 255, "light gun core: reload shoots off screen, start");
             retro::setKeys(0);
+            retro::setGun(0, 0, 0, retro::kGunOff);
+            s.close();
+        }
+    }
+    // a console light gun game (tests/gun_core.c built as Mesen's NES does it): the Zapper on port 2 by its name, read
+    // as the pointer and the mouse
+    if (argc >= 7) {
+        retro::Game g;
+        g.core = argv[6]; g.rom = (dir / "x.guntest").string(); g.title = "Duck Hunt";
+        g.systemDir = g.saveDir = g.stateDir = dir.string();
+        g.gunDevice = "zapper"; g.gunPortMask = 2;
+        retro::setGame(g);
+        retro::Stream s;
+        std::string e;
+        const bool opened = s.open(e);
+        check(opened, ("console gun core: opened " + e).c_str());
+        if (opened) {
+            RawFrame f;
+            auto settle = [&] { std::this_thread::sleep_for(std::chrono::milliseconds(150)); for (int i = 0; i < 5; ++i) s.readLatest(f, 100, e); };
+            settle();
+            const int sx = f.w / 64;
+            check(retro::info().guns == 2, "console gun core: player 2 is the Zapper");
+            retro::setGun(0, -0.5, 0.5, retro::kGunTrigger);
+            settle();
+            const uint8_t* p0 = f.data.data() + (size_t(1) * f.w + 1) * 4;
+            const uint8_t* p1 = f.data.data() + (size_t(1) * f.w + 8 * sx + 1) * 4;
+            std::printf("     Zapper at (-0.5, 0.5), trigger: %d,%d,%d  %d,%d,%d\n", p0[0], p0[1], p0[2], p1[0], p1[1], p1[2]);
+            check(p0[0] == 255 && std::abs(p0[1] - 0x40) <= 1 && std::abs(p0[2] - 0xbf) <= 1 && p1[2] == 0, "console gun core: position and trigger (pointer and mouse)");
             retro::setGun(0, 0, 0, retro::kGunOff);
             s.close();
         }
