@@ -458,8 +458,12 @@ needed for its own frame generation**, and everything else works without it:
     game reaches the controller. On a PS5 with a **DualSense** on USB, its haptics and adaptive triggers work too (over
     Bluetooth the haptics become rumble; haptics on, as rumble or off, and the strength, in the window). **Select**
     alone is the PS button (a tap, or held). **Motion** comes from a DualSense, DualShock 4 or Steam Deck. The
-    **touchpad** is the touchscreen or mouse on the picture, or a handheld's own touchpads. The PS5's **microphone** is
-    in the menu.
+    **touchpad** can be the touchscreen or mouse on the picture, or a handheld's own touchpads. During PS5 play,
+    VeyAmux reads up to two fingers and clicks from a DualSense touchpad and grabs it so it won't move the desktop
+    pointer. The PS5's **microphone** is in the menu.
+  - **Weak DualSense haptics?** With *Haptics* selected, check the DualSense output volume in your desktop sound
+    settings as well as the vibration strength in VeyAmux. On a four-channel output the rear left and right channels
+    drive the actuators. If you can adjust them separately, raise just those two, not the speaker or headphone volume.
   - **Rest mode:** *Put the console in rest mode* in the menu sends the console to sleep and closes the stream. (Remote
     Play cannot turn a console fully off.) *When the stream ends* in the window chooses: ask, rest mode, or leave it on.
   - **Delay:** the frame-time overlay (**F3**) shows the network, decoding and VeyAmux delay, their total, the bitrate
@@ -593,7 +597,7 @@ needed for its own frame generation**, and everything else works without it:
 </p>
 
 ### Frame generation
-- **Lossless Scaling** *Fixed 2×* and *Fixed 3×* through lsfg-vk, for VeyAmux's window only. VeyAmux finds Lossless
+- **Lossless Scaling** *Fixed 2×*, *3×* and *4×* (a 30 fps game at 120) through lsfg-vk, for VeyAmux's window only. VeyAmux finds Lossless
   Scaling in all Steam libraries (Flatpak included), writes its own lsfg-vk profile and leaves your other lsfg-vk
   settings alone. It has a *performance mode* and an automatic flow scale. If VRR (Adaptive Sync) is on in KDE,
   VeyAmux warns you: lsfg-vk 2 needs a fixed refresh to space its frames evenly.
@@ -806,7 +810,7 @@ an old lsfg-vk 1.x first.
 ### 4. Turn on frame generation
 
 VeyAmux's own frame generation (**2× to 4×** under *VeyAmux*) is on from the start. To use Lossless Scaling instead, open
-the menu (**P**) and under *Frame generation* choose **Fixed 2×** or **Fixed 3×**. If
+the menu (**P**) and under *Frame generation* choose **Fixed 2×**, **3×** or **4×**. If
 the menu shows *Restart now*, press it. With Lossless Scaling, the status box should say **"Active through lsfg-vk"**.
 
 **Refresh rate:** lsfg-vk has no frame pacing, so set the display to the result. 60 fps × 2 = 120 fps needs a 120 Hz
