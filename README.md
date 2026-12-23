@@ -29,7 +29,7 @@ run it. Nothing to install, and it runs on most distributions (developed on Bazz
 (VA-API), video files straight to the GPU, one copy less from capture cards, and Lossless Scaling *Off* now really
 turns it off.
 
-**[⬇ Download the latest VeyAmux AppImage](../../releases/latest)** · [Linux README and install guide](linux/README.md) ·
+**[⬇ Download the latest VeyAmux AppImage](https://github.com/8BiTw0LF/VeyAmux/releases/latest)** · [Linux README and install guide](linux/README.md) ·
 [technical notes (Danish)](linux/docs/TEKNISK.md)
 
 ```sh
@@ -42,8 +42,9 @@ chmod +x VeyAmux-x86_64.AppImage && ./VeyAmux-x86_64.AppImage
 </p>
 
 The Linux sources are in [`linux/`](linux/) (Qt 6 / Vulkan / FFmpeg, GPL-3.0 like Veyra; the VeyAmux program as
-distributed is AGPL-3.0 because it includes chiaki-ng's Remote Play library). GitHub Actions builds the AppImage on every
-change and publishes it when a `VeyAmux-V.*` tag is pushed.
+distributed is AGPL-3.0 because it includes chiaki-ng's Remote Play library). They are a copy of
+[8BiTw0LF/VeyAmux](https://github.com/8BiTw0LF/VeyAmux), where VeyAmux is developed, built and released. The releases of this
+fork stop at 2.0: always download from the main project.
 
 ---
 <!-- veyamux-fork:end -->

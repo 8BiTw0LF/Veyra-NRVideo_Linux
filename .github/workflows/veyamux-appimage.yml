@@ -1,15 +1,9 @@
-# Builds VeyAmux-x86_64.AppImage (+ .zsync for automatic updates) on GitHub.
-# - Every push to main / pull request: build and keep the AppImage as a workflow artifact (Actions tab).
-# - Pushing a tag such as veyamux-v2.1.5-linux15: build and publish a GitHub release with both files attached.
+# Turned off: VeyAmux is built and released only from https://github.com/8BiTw0LF/VeyAmux.
+# It no longer runs on pushes, tags or pull requests, only by hand (Actions tab). Before turning it on again, bring the
+# package list in line with VeyAmux's own .github/workflows/appimage.yml.
 name: VeyAmux AppImage (Linux)
 
 on:
-  push:
-    branches: [main]
-    paths: ['linux/**', '.github/workflows/veyamux-appimage.yml']
-    tags: ['VeyAmux-V.*', 'veyamux-v*']
-  pull_request:
-    paths: ['linux/**']
   workflow_dispatch:
 
 permissions:
