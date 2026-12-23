@@ -7,27 +7,9 @@
 
 ## 🐧 VeyAmux: Veyra on Linux
 
-**VeyAmux** brings Veyra's real-time GPU enhancement to Linux as a single **AppImage**. Download it, make it executable and
-run it. Nothing to install, and it runs on most distributions (developed on Bazzite with an AMD RX 9070 XT).
-
-- **Capture cards with very low latency:** V4L2 → Vulkan in the UI's own frame, with no copy back to the CPU. Supports
-  NV12/YUYV/UYVY/P010 (HDR).
-- **PlayStation Remote Play (PS5 / PS4):** play the console straight over the home network, no capture card needed, decoded on the GPU,
-  with all of VeyAmux's processing, the controller passed to the console and the delay shown in the overlay.
-- **Upscaling:** Snapdragon Game Super Resolution (SGSR), AMD FSR 1, NVIDIA Image Scaling and AMD FSR 3.1.6. **Noise reduction:** spatial and motion-compensated temporal.
-  Also sharpening, FXAA (Veyra's own shaders), **FSR 3.1.6 TAA** at native resolution, **anti-flicker** and colour controls.
-- **HDR:** HDR capture and HDR10/HLG files, tone-mapped with Veyra's BT.2390 functions. Experimental HDR output on
-  KDE Plasma 6 / GNOME 48. **VRR pacing** for games below the signal rate.
-- **Frame generation**: Lossless Scaling (2× / 3×) through [lsfg-vk](https://lsfg-vk.dev), or AMD FSR 3.1.6 2× built in
-  for free; switch between them in the menu. An old lsfg-vk 1.x is replaced by lsfg-vk 2 automatically.
-- **Steam Deck and other handhelds:** the menu fills the screen and works with touch and the controller.
-- **Instant replay, recording, screenshots and live streaming** (Twitch/YouTube, RTMP), encoded on the GPU (VA-API).
-  **OBS browser source.** **Profiles** per capture signal. **Steam shortcut in one click** (Steam is closed and restarted for you, with cover art), start on capture-card
-  plug-in, frame-time overlay. **Automatic updates** through Gear Lever / AppImageUpdate.
-
-**New in VeyAmux 1.4:** SGSR upscaling replaces Lanczos, the Abyssal Garden demo in 720p, Remote Play decoded on the GPU
-(VA-API), video files straight to the GPU, one copy less from capture cards, and Lossless Scaling *Off* now really
-turns it off.
+**VeyAmux** brings Veyra's real-time GPU enhancement to Linux as a single **AppImage**, and has grown into a player for
+consoles, streams, films and retro games. Download it, make it executable and run it. Nothing to install, and it runs on most
+distributions (developed on Bazzite with an AMD RX 9070 XT).
 
 **[⬇ Download the latest VeyAmux AppImage](https://github.com/8BiTw0LF/VeyAmux/releases/latest)** · [Linux README and install guide](linux/README.md) ·
 [technical notes (Danish)](linux/docs/TEKNISK.md)
@@ -37,8 +19,43 @@ chmod +x VeyAmux-x86_64.AppImage && ./VeyAmux-x86_64.AppImage
 ```
 
 <p align="center">
-  <img src="linux/docs/images/start.png" width="480" alt="VeyAmux start screen with the Open file, Capture and PlayStation buttons and the 720p / 1080p demo buttons">
-  <img src="linux/docs/images/remote-play.png" width="380" alt="VeyAmux's PlayStation Remote Play window">
+  <img src="linux/docs/images/themes.jpg" width="860" alt="VeyAmux's start screen in its four themes: Vice with neon signs on a rainy street under a full moon, Code as a green terminal between walls of falling katakana, Inferno with tall banners over a river of lava, and Retro with four game cartridges on the top of a beige console">
+</p>
+
+**What it plays**
+- **Capture cards with very low latency:** V4L2 straight into the window's own Vulkan frame, also HDR (P010). *Find the best
+  signal* measures which of the card's modes suits your PC.
+- **Remote Play without a capture card:** PlayStation (PS5 / PS4, at home or over the internet), your own PC (Sunshine),
+  GeForce NOW and Xbox Cloud Gaming.
+- **Media:** your own folders, Jellyfin and Plex, with subtitles and sound tracks, and Netflix, Prime Video, Disney+ and
+  HBO Max with your own subscription.
+- **Retro games** from your own folder: 30 consoles up to N64, Dreamcast and PSP, and arcade, with box art,
+  RetroAchievements, light guns, netplay and save slots. No emulators, BIOS files or games are included.
+- **A window or the whole screen**, video files, and a built-in 3D demo to try it all on.
+
+**What it does to the picture**
+- **Upscaling:** NVIDIA Image Scaling, SGSR, AMD FSR 3.1.6 and **AMD FSR 4** (AI upscaling, a free add-on).
+- **Frame generation 2×, 3× and 4×:** VeyAmux's own, free and on any Vulkan graphics card, or
+  [Lossless Scaling](https://store.steampowered.com/app/993090/Lossless_Scaling/) with LSFG 4.0 through
+  [lsfg-vk](https://lsfg-vk.dev) if you own it.
+- **Noise reduction**, **anti-flicker**, anti-aliasing (FXAA, SMAA, FSR 3.1.6 TAA), sharpness, texture, clarity, dehaze and
+  colour, several of them from Veyra's own shaders.
+- **HDR:** HDR capture and HDR10 / HLG files tone-mapped with Veyra's BT.2390 functions, and experimental HDR output.
+- **Retro TV** (five CRT and LCD looks) and pixel-perfect scaling.
+
+**And around it**
+- **Instant replay, recording, screenshots and live streaming** (Twitch, YouTube, RTMP), encoded on the graphics card, with
+  microphone and webcam.
+- **Steam Deck and other handhelds:** the menu fills the screen and works with touch and the controller. One click adds
+  VeyAmux to Steam.
+- **Four themes** with moving start screens, each with its own style of the start music. **Eight languages.** VeyAmux updates
+  itself.
+
+What is new in each version: [VeyAmux releases](https://github.com/8BiTw0LF/VeyAmux/releases).
+
+<p align="center">
+  <img src="linux/docs/images/games.jpg" width="430" alt="The Games page: the systems on the left with how many games each has, and Mega Drive games with their box art">
+  <img src="linux/docs/images/media.jpg" width="430" alt="The Media page: a Plex server's film library as posters, with how far a film was watched under its poster">
 </p>
 
 The Linux sources are in [`linux/`](linux/) (Qt 6 / Vulkan / FFmpeg, GPL-3.0 like Veyra; the VeyAmux program as
